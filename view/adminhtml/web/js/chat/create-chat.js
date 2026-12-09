@@ -802,7 +802,7 @@ define([
         input: input,
         t: t,
         onChange: syncSendButton,
-        onError: function (sentence) { addTextMsg('assistant', sentence); }
+        onError: function (sentence) { showError(addMsg('assistant', ''), sentence); }
     }) : null;
 
 
