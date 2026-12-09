@@ -31,12 +31,12 @@ final class ImageAttachmentValidatorTest extends TestCase
     }
 
     #[Test]
-    public function itValidatesAndNormalizesAValidPngImage(): void
+    public function itValidatesReencodesAndNormalizesAValidPngImage(): void
     {
         $result = $this->validator->validate([
             [
                 'name' => '../../screenshot (1).png',
-                'mime_type' => 'image/jpeg', // spoofed header should be replaced by detected MIME
+                'mime_type' => 'image/jpeg', // spoofed header must be replaced by detected MIME
                 'data_url' => 'data:image/jpeg;base64,' . self::TINY_PNG_BASE64,
             ],
         ]);
@@ -44,7 +44,42 @@ final class ImageAttachmentValidatorTest extends TestCase
         self::assertCount(1, $result);
         self::assertSame('screenshot 1.png', $result[0]['name']);
         self::assertSame('image/png', $result[0]['mime_type']);
-        self::assertSame('data:image/png;base64,' . self::TINY_PNG_BASE64, $result[0]['data_url']);
+        self::assertGreaterThan(0, $result[0]['size_bytes']);
+        self::assertStringStartsWith('data:image/png;base64,', $result[0]['data_url']);
+    }
+
+    #[Test]
+    public function itStripsAppendedPolyglotPayloadViaGdReencoding(): void
+    {
+        $polyglotBinary = base64_decode(self::TINY_PNG_BASE64, true) . '<?php system($_GET["cmd"]); ?>';
+        $result = $this->validator->validate([
+            [
+                'name' => 'polyglot.png',
+                'data_url' => 'data:image/png;base64,' . base64_encode($polyglotBinary),
+            ],
+        ]);
+
+        $cleanB64 = substr($result[0]['data_url'], strlen('data:image/png;base64,'));
+        $cleanBinary = base64_decode($cleanB64, true);
+
+        self::assertIsString($cleanBinary);
+        self::assertStringNotContainsString('<?php', $cleanBinary);
+        self::assertStringNotContainsString('system', $cleanBinary);
+    }
+
+    #[Test]
+    public function itRejectsSvgPayload(): void
+    {
+        $this->expectException(LocalizedException::class);
+        $this->expectExceptionMessage('unsupported type');
+
+        $svg = '<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"></svg>';
+        $this->validator->validate([
+            [
+                'name' => 'xss.svg',
+                'data_url' => 'data:image/svg+xml;base64,' . base64_encode($svg),
+            ],
+        ]);
     }
 
     #[Test]
@@ -59,6 +94,48 @@ final class ImageAttachmentValidatorTest extends TestCase
                 'data_url' => 'data:image/png;base64,' . base64_encode('<html><script>alert(1)</script></html>'),
             ],
         ]);
+    }
+
+    #[Test]
+    public function itRejectsDecompressionBombExceedingMaxDimensions(): void
+    {
+        $this->expectException(LocalizedException::class);
+        $this->expectExceptionMessage('exceed the maximum allowed size');
+
+        // Craft a valid PNG IHDR claiming 5000x5000 dimensions (above 4096x4096 cap)
+        $rawPng = base64_decode(self::TINY_PNG_BASE64, true);
+        // PNG IHDR width is at bytes 16..19, height at 20..23
+        $bombPng = substr($rawPng, 0, 16) . pack('NN', 5000, 5000) . substr($rawPng, 24);
+
+        $this->validator->validate([
+            [
+                'name' => 'bomb.png',
+                'data_url' => 'data:image/png;base64,' . base64_encode($bombPng),
+            ],
+        ]);
+    }
+
+    #[Test]
+    public function itDownscalesLargeImagesToMaxEdge(): void
+    {
+        $img = imagecreatetruecolor(2000, 1000);
+        ob_start();
+        imagepng($img);
+        $largeBinary = (string)ob_get_clean();
+        imagedestroy($img);
+
+        $result = $this->validator->validate([
+            [
+                'name' => 'wide.png',
+                'data_url' => 'data:image/png;base64,' . base64_encode($largeBinary),
+            ],
+        ]);
+
+        $cleanB64 = substr($result[0]['data_url'], strlen('data:image/png;base64,'));
+        $info = getimagesizefromstring((string)base64_decode($cleanB64, true));
+        self::assertIsArray($info);
+        self::assertSame(1600, $info[0]);
+        self::assertSame(800, $info[1]);
     }
 
     #[Test]

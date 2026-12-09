@@ -91,6 +91,11 @@ class ChatPanel extends Template
         return $this->_authorization->isAllowed(self::ACL_ASSISTANT);
     }
 
+    public function isImageUploadsEnabled(): bool
+    {
+        return $this->configRepository->isImageUploadsEnabled();
+    }
+
     public function getJsConfig(): string
     {
         // Core keys come first and win: a provider can add keys, never replace one of ours
@@ -132,6 +137,7 @@ class ChatPanel extends Template
             'apiBaseUrl' => $this->getUrl('rest/V1/assistant'),
             'adminPath' => $this->adminPath->get(),
             'isStreamingEnabled' => $this->configRepository->isStreamingEnabled(),
+            'imageUploadsEnabled' => $this->configRepository->isImageUploadsEnabled(),
             'formFieldCap' => self::FORM_FIELD_CAP,
             'formValueLengthCap' => self::FORM_VALUE_LENGTH_CAP,
             'formOptionCap' => self::FORM_OPTION_CAP,

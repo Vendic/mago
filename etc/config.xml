@@ -12,6 +12,7 @@
             <chat>
                 <system_prompt><![CDATA[]]></system_prompt>
                 <answer_widgets>1</answer_widgets>
+                <image_uploads>1</image_uploads>
                 <display_mode>both</display_mode>
                 <max_tool_iterations>10</max_tool_iterations>
                 <assistant_name>Mago</assistant_name>

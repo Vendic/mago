@@ -597,10 +597,15 @@ define([
         privacyHint.hidden = !hit;
     }
 
+    var imagePrivacyHint = qs('#mago-image-privacy-hint');
+
     function syncSendButton() {
         var hasText = !!input.value.trim();
         var hasImages = !!(imageAttachments && imageAttachments.hasAny());
         sendBtn.classList.toggle('is-idle', !hasText && !hasImages);
+        if (imagePrivacyHint) {
+            imagePrivacyHint.hidden = !hasImages;
+        }
     }
 
     listen(input, 'input', function() {
@@ -789,7 +794,7 @@ define([
         onError: function (sentence) { addTextMsg('assistant', sentence); }
     }) : null;
 
-    var imageAttachments = createImageAttachments({
+    var imageAttachments = config.imageUploadsEnabled !== false ? createImageAttachments({
         button: qs('#mago-attach'),
         fileInput: qs('#mago-image-input'),
         previewEl: qs('#mago-attachments-preview'),
@@ -798,7 +803,7 @@ define([
         t: t,
         onChange: syncSendButton,
         onError: function (sentence) { addTextMsg('assistant', sentence); }
-    });
+    }) : null;
 
 
 

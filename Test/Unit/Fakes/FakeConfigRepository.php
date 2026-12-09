@@ -70,6 +70,11 @@ class FakeConfigRepository implements RepositoryInterface
         return $this->answerWidgets;
     }
 
+    public function isImageUploadsEnabled(): bool
+    {
+        return true;
+    }
+
     public function withDisplayMode(string $mode): self
     {
         $this->displayMode = $mode;

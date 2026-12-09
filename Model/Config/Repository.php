@@ -191,6 +191,11 @@ class Repository extends System\BaseRepository implements ConfigRepositoryInterf
         return $this->isSetFlag(self::XML_PATH_ANSWER_WIDGETS);
     }
 
+    public function isImageUploadsEnabled(): bool
+    {
+        return $this->isSetFlag(self::XML_PATH_IMAGE_UPLOADS, null, ScopeConfigInterface::SCOPE_TYPE_DEFAULT);
+    }
+
     public function getDisplayMode(): string
     {
         $mode = $this->getStoreValue(self::XML_PATH_DISPLAY_MODE, null, ScopeConfigInterface::SCOPE_TYPE_DEFAULT);

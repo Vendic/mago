@@ -98,7 +98,13 @@ class Stream extends Action implements HttpPostActionInterface
             }
 
             $message = is_string($postData['message'] ?? null) ? trim($postData['message']) : '';
-            $attachments = $this->imageAttachmentValidator->validate($postData['attachments'] ?? null);
+            $rawAttachments = $postData['attachments'] ?? null;
+            if (!empty($rawAttachments) && !$this->configRepository->isImageUploadsEnabled()) {
+                $this->sendSse('error', ['error' => 'Image uploads are disabled in Stores > Configuration > Mago Assistant > Chat Settings.']);
+                $this->sendSse('done', []);
+                return $this->finishResponse();
+            }
+            $attachments = $this->imageAttachmentValidator->validate($rawAttachments);
             $conversationId = !empty($postData['conversation_id']) ? (int)$postData['conversation_id'] : null;
 
             if ($message === '' && $attachments === []) {
