@@ -45,7 +45,7 @@ class ChatPanelJsConfigTest extends TestCase
         $config = json_decode($this->panel()->getJsConfig(), true, 512, JSON_THROW_ON_ERROR);
 
         // The translations are the one key whose content is not pinned here: only where it sits
-        self::assertSame(21, array_search('i18n', array_keys($config), true));
+        self::assertSame(22, array_search('i18n', array_keys($config), true));
         self::assertNotSame([], $config['i18n']);
         unset($config['i18n']);
 
@@ -64,6 +64,7 @@ class ChatPanelJsConfigTest extends TestCase
             'apiBaseUrl' => 'https://shop.test/admin/rest/V1/assistant/',
             'adminPath' => '/admin/',
             'isStreamingEnabled' => false,
+            'imageUploadsEnabled' => false,
             'formFieldCap' => 600,
             'formValueLengthCap' => 500,
             'formOptionCap' => 50,

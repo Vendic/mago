@@ -191,6 +191,7 @@ class ChatPanel extends Template
             'Could not read image "%1".',
             '1 image attached (%1, %2)',
             '%1 images attached (%2)',
+            'Attached image',
             'That change was meant for %1, but a different form is open now. Nothing was changed. Go back to that page and ask me again.',
             'Navigated to %1, but its form did not load in time. Nothing was changed. Ask me again now that the page is open.',
             'Opening %1...',

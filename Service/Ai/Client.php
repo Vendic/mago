@@ -81,7 +81,7 @@ class Client
     public function chat(AiClientInterface $client, array $messages, array $tools): array
     {
         $this->tripwire?->inspect($messages);
-        if ($this->hasAttachments($messages)) {
+        if ($this->configRepository->isImageUploadsEnabled() && $this->hasAttachments($messages)) {
             return $this->multimodalInvoker->chat($client, $messages, $tools, $this->buildOptions());
         }
 
@@ -105,7 +105,7 @@ class Client
     public function stream(AiClientInterface $client, array $messages, array $tools, callable $onChunk): array
     {
         $this->tripwire?->inspect($messages);
-        if ($this->hasAttachments($messages)) {
+        if ($this->configRepository->isImageUploadsEnabled() && $this->hasAttachments($messages)) {
             return $this->multimodalInvoker->stream($client, $messages, $tools, $this->buildOptions(), $onChunk);
         }
 

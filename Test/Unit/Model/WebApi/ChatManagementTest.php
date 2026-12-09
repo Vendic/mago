@@ -15,6 +15,7 @@ use MagoAssistant\Mago\Service\Conversation\ConfirmationClaim;
 use MagoAssistant\Mago\Service\Conversation\ListedConversations;
 use MagoAssistant\Mago\Service\Conversation\ProposalSuperseder;
 use MagoAssistant\Mago\Service\Error\ErrorReporter;
+use MagoAssistant\Mago\Service\Media\ImageAttachmentValidator;
 use MagoAssistant\Mago\Service\Privacy\ConversationVault;
 use MagoAssistant\Mago\Service\Privacy\PiiHeuristic;
 use MagoAssistant\Mago\Service\Privacy\PrivacyFilter;
@@ -53,7 +54,8 @@ final class ChatManagementTest extends TestCase
             new ConfirmationClaim($this->repository, new Json(), new CompositePolicy()),
             new ListedConversations($this->repository, new CompositePolicy()),
             new CompositePolicy(),
-            new ProposalSuperseder($this->repository, new Json())
+            new ProposalSuperseder($this->repository, new Json()),
+            new ImageAttachmentValidator(new Json())
         );
         $this->conversationId = $this->repository->create(self::ADMIN_USER_ID);
         $this->messageId = $this->repository->addMessage(
@@ -173,7 +175,8 @@ final class ChatManagementTest extends TestCase
             new ConfirmationClaim($this->repository, new Json(), new CompositePolicy([$policy])),
             new ListedConversations($this->repository, new CompositePolicy([$policy])),
             new CompositePolicy([$policy]),
-            new ProposalSuperseder($this->repository, new Json())
+            new ProposalSuperseder($this->repository, new Json()),
+            new ImageAttachmentValidator(new Json())
         );
     }
 

@@ -5,9 +5,12 @@
     "license": "MIT",
     "require": {
         "php": ">=8.2",
+        "ext-fileinfo": "*",
+        "ext-gd": "*",
         "ext-zip": "*",
         "composer-runtime-api": "^2.1",
         "mage-os/module-ai-base": "^1.0",
+        "symfony/ai-platform": "^0.15",
         "magento/framework": ">=103.0.8",
         "magento/module-backend": "*",
         "magento/module-sales": "*",

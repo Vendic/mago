@@ -604,6 +604,9 @@ define([
         var hasImages = !!(imageAttachments && imageAttachments.hasAny());
         sendBtn.classList.toggle('is-idle', !hasText && !hasImages);
         if (imagePrivacyHint) {
+            if (hasImages && imagePrivacyHint.hidden) {
+                announce(imagePrivacyHint.textContent.trim());
+            }
             imagePrivacyHint.hidden = !hasImages;
         }
     }
@@ -794,7 +797,7 @@ define([
         onError: function (sentence) { addTextMsg('assistant', sentence); }
     }) : null;
 
-    var imageAttachments = config.imageUploadsEnabled !== false ? createImageAttachments({
+    var imageAttachments = Boolean(config.imageUploadsEnabled) ? createImageAttachments({
         button: qs('#mago-attach'),
         fileInput: qs('#mago-image-input'),
         previewEl: qs('#mago-attachments-preview'),
@@ -809,6 +812,7 @@ define([
 
     function loadConversation(id, title) {
         clearMsgs();
+        if (imageAttachments) imageAttachments.clear();
         lastDateLabel = '';
         conversationId = id;
         chat.classList.remove('is-empty');
@@ -962,13 +966,15 @@ define([
         return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
     }
 
+    var VALID_IMAGE_DATA_URL = /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+\/=]+$/;
+
     // Anything that is not the model's answer (what the admin typed, the panel's own notices) is
     // shown exactly as written: a text node, never markdown or HTML.
     function addTextMsg(role, text, attachments) {
         const msgEl = addMsg(role, '');
         const contentEl = msgEl.querySelector('.mago-message-content');
         const validAttachments = (attachments || []).filter(function (att) {
-            return att && typeof att.data_url === 'string' && att.data_url.indexOf('data:image/') === 0;
+            return att && typeof att.data_url === 'string' && VALID_IMAGE_DATA_URL.test(att.data_url);
         });
         if (validAttachments.length) {
             const details = document.createElement('details');
@@ -998,7 +1004,7 @@ define([
                 const img = document.createElement('img');
                 img.className = 'mago-msg-attachment-img';
                 img.src = att.data_url;
-                img.alt = att.name || 'Attached image';
+                img.alt = att.name || t('Attached image');
                 img.title = att.name || '';
                 gallery.appendChild(img);
             });
@@ -1788,12 +1794,13 @@ define([
         };
     }
 
-    function send() {
+    function send(sendOptions) {
+        var skipAttachments = !!(sendOptions && sendOptions.skipAttachments);
         var text = input.value.trim();
-        var attachments = imageAttachments ? imageAttachments.getAll() : [];
+        var attachments = (!skipAttachments && imageAttachments) ? imageAttachments.getAll() : [];
         if ((!text && !attachments.length) || busy) return;
         if (voiceInput) voiceInput.cancel();
-        if (imageAttachments) imageAttachments.clear();
+        if (!skipAttachments && imageAttachments) imageAttachments.clear();
         hideSlashMenu();
         input.value = '';
         sendBtn.classList.add('is-idle');
@@ -2361,6 +2368,7 @@ define([
         // A blank conversation with the welcome state
         newChat: function () {
             clearMsgs();
+            if (imageAttachments) imageAttachments.clear();
             conversationId = null;
             showGreeting();
             saveState();
@@ -2369,6 +2377,7 @@ define([
         clearConversation: function () {
             conversationId = null;
             clearMsgs();
+            if (imageAttachments) imageAttachments.clear();
         },
         showGreetingIfEmpty: function () {
             if (msgs.children.length <= 1 && !conversationId) {
@@ -2397,12 +2406,15 @@ define([
                 return 'waiting';
             }
             input.value = message;
-            send();
-            if (!draft) return 'sent';
+            send({skipAttachments: true});
+            if (!draft) {
+                syncSendButton();
+                return 'sent';
+            }
             // Put back without an input event, which would reopen the slash menu for a draft starting with "/"
             input.value = draft;
             autoGrow();
-            sendBtn.classList.toggle('is-idle', !draft.trim());
+            syncSendButton();
             updatePrivacyHint(draft);
             return 'sent';
         },

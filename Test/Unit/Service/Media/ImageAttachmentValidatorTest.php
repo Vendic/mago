@@ -6,8 +6,8 @@ declare(strict_types=1);
 
 namespace MagoAssistant\Mago\Test\Unit\Service\Media;
 
-use Magento\Framework\Exception\LocalizedException;
 use Magento\Framework\Serialize\Serializer\Json;
+use MagoAssistant\Mago\Service\Media\ImageAttachmentException;
 use MagoAssistant\Mago\Service\Media\ImageAttachmentValidator;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -49,6 +49,24 @@ final class ImageAttachmentValidatorTest extends TestCase
     }
 
     #[Test]
+    public function itStripsLeadingDotsFromFilenames(): void
+    {
+        $result = $this->validator->validate([
+            [
+                'name' => '...hidden.png',
+                'data_url' => 'data:image/png;base64,' . self::TINY_PNG_BASE64,
+            ],
+            [
+                'name' => '....',
+                'data_url' => 'data:image/png;base64,' . self::TINY_PNG_BASE64,
+            ],
+        ]);
+
+        self::assertSame('hidden.png', $result[0]['name']);
+        self::assertSame('image', $result[1]['name']);
+    }
+
+    #[Test]
     public function itStripsAppendedPolyglotPayloadViaGdReencoding(): void
     {
         $polyglotBinary = base64_decode(self::TINY_PNG_BASE64, true) . '<?php system($_GET["cmd"]); ?>';
@@ -70,7 +88,7 @@ final class ImageAttachmentValidatorTest extends TestCase
     #[Test]
     public function itRejectsSvgPayload(): void
     {
-        $this->expectException(LocalizedException::class);
+        $this->expectException(ImageAttachmentException::class);
         $this->expectExceptionMessage('unsupported type');
 
         $svg = '<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"></svg>';
@@ -85,7 +103,7 @@ final class ImageAttachmentValidatorTest extends TestCase
     #[Test]
     public function itRejectsNonImagePayloadWithSpoofedHeader(): void
     {
-        $this->expectException(LocalizedException::class);
+        $this->expectException(ImageAttachmentException::class);
         $this->expectExceptionMessage('unsupported type');
 
         $this->validator->validate([
@@ -97,15 +115,14 @@ final class ImageAttachmentValidatorTest extends TestCase
     }
 
     #[Test]
-    public function itRejectsDecompressionBombExceedingMaxDimensions(): void
+    public function itRejectsDecompressionBombExceedingMaxPixels(): void
     {
-        $this->expectException(LocalizedException::class);
+        $this->expectException(ImageAttachmentException::class);
         $this->expectExceptionMessage('exceed the maximum allowed size');
 
-        // Craft a valid PNG IHDR claiming 5000x5000 dimensions (above 4096x4096 cap)
-        $rawPng = base64_decode(self::TINY_PNG_BASE64, true);
-        // PNG IHDR width is at bytes 16..19, height at 20..23
-        $bombPng = substr($rawPng, 0, 16) . pack('NN', 5000, 5000) . substr($rawPng, 24);
+        // 3100x3100 = 9,610,000 pixels (under 4096 edge, over 9,000,000 MAX_PIXELS cap)
+        $rawPng = (string)base64_decode(self::TINY_PNG_BASE64, true);
+        $bombPng = substr($rawPng, 0, 16) . pack('NN', 3100, 3100) . substr($rawPng, 24);
 
         $this->validator->validate([
             [
@@ -139,9 +156,42 @@ final class ImageAttachmentValidatorTest extends TestCase
     }
 
     #[Test]
+    public function itFallsBackToJpegWhenReencodedPngExceedsOutputCap(): void
+    {
+        // High-entropy noise PNG at 900x900 exceeds 1.5 MB as PNG (while < 5 MB), but compresses well as JPEG
+        $state = 42;
+        $img = imagecreatetruecolor(900, 900);
+        for ($y = 0; $y < 900; $y++) {
+            for ($x = 0; $x < 900; $x++) {
+                $state = ($state * 1664525 + 1013904223) & 0xFFFFFFFF;
+                imagesetpixel($img, $x, $y, $state & 0xFFFFFF);
+            }
+        }
+        ob_start();
+        imagepng($img, null, 6);
+        $noisyPng = (string)ob_get_clean();
+        imagedestroy($img);
+
+        self::assertGreaterThan(ImageAttachmentValidator::MAX_OUTPUT_BYTES_PER_IMAGE, strlen($noisyPng));
+        self::assertLessThan(ImageAttachmentValidator::MAX_BYTES_PER_IMAGE, strlen($noisyPng));
+
+        $result = $this->validator->validate([
+            [
+                'name' => 'noisy.png',
+                'data_url' => 'data:image/png;base64,' . base64_encode($noisyPng),
+            ],
+        ]);
+
+        self::assertCount(1, $result);
+        self::assertSame('image/jpeg', $result[0]['mime_type']);
+        self::assertStringStartsWith('data:image/jpeg;base64,', $result[0]['data_url']);
+        self::assertLessThan(ImageAttachmentValidator::MAX_OUTPUT_BYTES_PER_IMAGE, $result[0]['size_bytes']);
+    }
+
+    #[Test]
     public function itRejectsMoreThanMaxAttachments(): void
     {
-        $this->expectException(LocalizedException::class);
+        $this->expectException(ImageAttachmentException::class);
         $this->expectExceptionMessage('up to 4 images');
 
         $item = ['name' => 'a.png', 'data_url' => 'data:image/png;base64,' . self::TINY_PNG_BASE64];
@@ -149,13 +199,40 @@ final class ImageAttachmentValidatorTest extends TestCase
     }
 
     #[Test]
-    public function itSummarizesWithoutExposingBase64Data(): void
+    public function itRejectsSvgDataUrlInDecodeStored(): void
     {
-        $summary = $this->validator->summarize([
-            ['name' => 'footer.png', 'mime_type' => 'image/png', 'data_url' => 'data:image/png;base64,' . self::TINY_PNG_BASE64],
-        ]);
+        $stored = json_encode([
+            [
+                'name' => 'xss.svg',
+                'mime_type' => 'image/svg+xml',
+                'size_bytes' => 42,
+                'data_url' => 'data:image/svg+xml;base64,' . base64_encode('<svg onload="alert(1)"/>'),
+            ],
+            [
+                'name' => 'valid.png',
+                'mime_type' => 'image/png',
+                'size_bytes' => 68,
+                'data_url' => 'data:image/png;base64,' . self::TINY_PNG_BASE64,
+            ],
+        ], JSON_THROW_ON_ERROR);
 
-        self::assertCount(1, $summary);
+        $decoded = $this->validator->decodeStored($stored);
+
+        self::assertCount(1, $decoded);
+        self::assertSame('valid.png', $decoded[0]['name']);
+    }
+
+    #[Test]
+    public function itSummarizesWithoutExposingBase64DataAndCapsAtMaxAttachments(): void
+    {
+        $item = [
+            'name' => 'footer.png',
+            'mime_type' => 'image/png',
+            'data_url' => 'data:image/png;base64,' . self::TINY_PNG_BASE64,
+        ];
+        $summary = $this->validator->summarize([$item, $item, $item, $item, $item, $item]);
+
+        self::assertCount(ImageAttachmentValidator::MAX_ATTACHMENTS, $summary);
         self::assertSame('footer.png', $summary[0]['name']);
         self::assertSame('image/png', $summary[0]['mime_type']);
         self::assertGreaterThan(0, $summary[0]['approx_bytes']);

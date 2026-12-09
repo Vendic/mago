@@ -63,17 +63,17 @@ $starterIcons = [
             <span><?= $escaper->escapeHtml(__('Thinking…')) ?></span>
         </div>
     </div>
-    <?php if ($block->isImageUploadsEnabled()): ?>
+<?php if ($block->isImageUploadsEnabled()): ?>
     <div id="mago-attachments-preview" class="mago-attachments-preview" hidden role="list" aria-label="<?= $escaper->escapeHtmlAttr(__('Attached images')) ?>"></div>
-    <?php endif; ?>
+<?php endif; ?>
     <div id="mago-input-area" class="mago-input-wrapper">
         <div id="mago-slash-menu" class="mago-slash-menu"></div>
-        <?php if ($block->isImageUploadsEnabled()): ?>
+<?php if ($block->isImageUploadsEnabled()): ?>
         <input type="file" id="mago-image-input" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden>
         <button type="button" id="mago-attach" class="mago-attach-btn" title="<?= $escaper->escapeHtmlAttr(__('Attach image')) ?>" aria-label="<?= $escaper->escapeHtmlAttr(__('Attach image')) ?>">
             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
         </button>
-        <?php endif; ?>
+<?php endif; ?>
         <label for="mago-input" class="mago-sr-only"><?= $escaper->escapeHtml(__('Message %1', $assistantName)) ?></label>
         <textarea id="mago-input" class="mago-input" placeholder="<?= $escaper->escapeHtmlAttr(__('Ask anything…')) ?>" rows="1" aria-autocomplete="list"></textarea>
         <?php /* Voice input (#141): hidden until voice-input.js finds speech recognition in the browser. */ ?>
@@ -90,8 +90,8 @@ $starterIcons = [
     <div id="mago-privacy-hint" class="mago-privacy-hint" hidden>
         <?= $escaper->escapeHtml(__('This looks like personal data. It is filtered best-effort before reaching the AI provider; avoid pasting customer details.')) ?>
     </div>
-    <?php if ($block->isImageUploadsEnabled()): ?>
+<?php if ($block->isImageUploadsEnabled()): ?>
     <div id="mago-image-privacy-hint" class="mago-privacy-hint" hidden>
         <?= $escaper->escapeHtml(__('Images are sent to the AI provider as-is. Avoid uploading screenshots containing customer personal data.')) ?>
     </div>
-    <?php endif; ?>
+<?php endif; ?>

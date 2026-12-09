@@ -79,6 +79,20 @@ class Stream extends Action implements HttpPostActionInterface
         $this->releaseSessionLock();
 
         try {
+            $user = $this->_auth->getUser();
+            if (!$user) {
+                $this->debugLogger->addLog('Stream', 'No admin user in session');
+                $this->sendSse('error', ['error' => 'Admin user session not found']);
+                $this->sendSse('done', []);
+                return $this->finishResponse();
+            }
+
+            if (!$this->configRepository->isEnabled()) {
+                $this->sendSse('error', ['error' => 'The assistant is currently disabled. Enable it in Stores > Configuration > Mago Assistant.']);
+                $this->sendSse('done', []);
+                return $this->finishResponse();
+            }
+
             $rawBody = $this->getRequest()->getContent();
             $postData = (array)$this->json->unserialize($rawBody);
 
@@ -109,20 +123,6 @@ class Stream extends Action implements HttpPostActionInterface
 
             if ($message === '' && $attachments === []) {
                 $this->sendSse('error', ['error' => 'Message or image attachment is required']);
-                $this->sendSse('done', []);
-                return $this->finishResponse();
-            }
-
-            $user = $this->_auth->getUser();
-            if (!$user) {
-                $this->debugLogger->addLog('Stream', 'No admin user in session');
-                $this->sendSse('error', ['error' => 'Admin user session not found']);
-                $this->sendSse('done', []);
-                return $this->finishResponse();
-            }
-
-            if (!$this->configRepository->isEnabled()) {
-                $this->sendSse('error', ['error' => 'The assistant is currently disabled. Enable it in Stores > Configuration > Mago Assistant.']);
                 $this->sendSse('done', []);
                 return $this->finishResponse();
             }
@@ -234,7 +234,11 @@ class Stream extends Action implements HttpPostActionInterface
                     if (!empty($msg['tool_call_id'])) {
                         $entry['tool_call_id'] = $msg['tool_call_id'];
                     }
-                    if ($role === 'user' && !empty($msg['attachments'])) {
+                    if (
+                        $role === 'user'
+                        && !empty($msg['attachments'])
+                        && $this->configRepository->isImageUploadsEnabled()
+                    ) {
                         $decodedAttachments = $this->imageAttachmentValidator->decodeStored($msg['attachments']);
                         if ($decodedAttachments !== []) {
                             $entry['attachments'] = $decodedAttachments;

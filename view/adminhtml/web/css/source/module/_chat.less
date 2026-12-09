@@ -962,8 +962,8 @@ html:has(body.mago-active) {
 }
 
 .mago-attachment-remove {
-    width: 20px;
-    height: 20px;
+    width: 24px;
+    height: 24px;
     border-radius: 999px;
     border: 0;
     background: transparent;
@@ -981,6 +981,11 @@ html:has(body.mago-active) {
     &:hover {
         background: rgba(217, 45, 32, 0.12);
         color: #D92D20;
+    }
+
+    &:focus-visible {
+        outline: @mago-size__2 solid var(--mago-ink, #373330);
+        outline-offset: @mago-size__2;
     }
 }
 
@@ -1014,6 +1019,12 @@ html:has(body.mago-active) {
 
     &:hover {
         color: var(--mago-ink, #1A1816);
+    }
+
+    &:focus-visible {
+        outline: @mago-size__2 solid var(--mago-ink, #373330);
+        outline-offset: @mago-size__2;
+        border-radius: 4px;
     }
 }
 

@@ -4,6 +4,7 @@ define([], function () {
     var MAX_ATTACHMENTS = 4;
     var MAX_BYTES = 5 * 1024 * 1024;
     var ALLOWED_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
+    var VALID_DATA_URL = /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+\/=]+$/;
 
     /**
      * Manages pending image attachments for the chat composer: file picker, drag-and-drop,
@@ -33,6 +34,8 @@ define([], function () {
         var items = [];
         var cleanups = [];
         var dragDepth = 0;
+        var generation = 0;
+        var destroyed = false;
 
         function listen(el, event, handler) {
             if (!el) return;
@@ -104,6 +107,16 @@ define([], function () {
                     items.splice(idx, 1);
                     renderPreview();
                     onChange();
+                    if (previewEl) {
+                        var remaining = previewEl.querySelectorAll('.mago-attachment-remove');
+                        if (remaining.length) {
+                            remaining[Math.min(idx, remaining.length - 1)].focus();
+                        } else if (button) {
+                            button.focus();
+                        } else if (input) {
+                            input.focus();
+                        }
+                    }
                 });
 
                 chip.appendChild(img);
@@ -136,10 +149,12 @@ define([], function () {
                     return;
                 }
 
+                var readGen = generation;
                 var reader = new FileReader();
                 reader.onload = function (ev) {
+                    if (destroyed || readGen !== generation) return;
                     var dataUrl = ev.target && typeof ev.target.result === 'string' ? ev.target.result : '';
-                    if (!dataUrl || dataUrl.indexOf('data:image/') !== 0) {
+                    if (!dataUrl || !VALID_DATA_URL.test(dataUrl)) {
                         onError(t('Could not read image "%1".', file.name || 'image'));
                         return;
                     }
@@ -157,6 +172,7 @@ define([], function () {
                     onChange();
                 };
                 reader.onerror = function () {
+                    if (destroyed || readGen !== generation) return;
                     onError(t('Could not read image "%1".', file.name || 'image'));
                 };
                 reader.readAsDataURL(file);
@@ -211,6 +227,11 @@ define([], function () {
             });
         });
 
+        listen(window, 'dragend', function () {
+            dragDepth = 0;
+            setDragActive(false);
+        });
+
         listen(input, 'paste', function (e) {
             var clip = e.clipboardData;
             if (!clip || !clip.items) return;
@@ -236,11 +257,14 @@ define([], function () {
                 return items.length > 0;
             },
             clear: function () {
+                generation++;
                 items = [];
                 renderPreview();
                 onChange();
             },
             destroy: function () {
+                destroyed = true;
+                generation++;
                 cleanups.forEach(function (fn) { fn(); });
                 cleanups = [];
             }

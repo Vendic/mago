@@ -20,6 +20,7 @@ use MagoAssistant\Mago\Logger\ErrorLogger;
 use MagoAssistant\Mago\Model\Conversation\ConfirmationUnavailableException;
 use MagoAssistant\Mago\Model\Conversation\ConversationNotFoundException;
 use MagoAssistant\Mago\Service\Ai\AiNotConfiguredException;
+use MagoAssistant\Mago\Service\Media\ImageAttachmentException;
 use MagoAssistant\Mago\Service\Privacy\PiiHeuristic;
 
 /**
@@ -56,6 +57,7 @@ class ErrorReporter
         ConfirmationUnavailableException::class,
         ConversationNotFoundException::class,
         ConversationNotWritableException::class,
+        ImageAttachmentException::class,
     ];
 
     public function __construct(

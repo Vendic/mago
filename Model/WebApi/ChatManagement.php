@@ -19,6 +19,7 @@ use MagoAssistant\Mago\Service\Conversation\ConfirmationClaim;
 use MagoAssistant\Mago\Service\Conversation\ListedConversations;
 use MagoAssistant\Mago\Service\Conversation\ProposalSuperseder;
 use MagoAssistant\Mago\Service\Error\ErrorReporter;
+use MagoAssistant\Mago\Service\Media\ImageAttachmentValidator;
 use MagoAssistant\Mago\Service\Privacy\PrivacyService;
 
 class ChatManagement implements ChatManagementInterface
@@ -33,7 +34,8 @@ class ChatManagement implements ChatManagementInterface
         private readonly ConfirmationClaim $confirmationClaim,
         private readonly ListedConversations $listedConversations,
         private readonly ConversationPolicyInterface $conversationPolicy,
-        private readonly ProposalSuperseder $proposalSuperseder
+        private readonly ProposalSuperseder $proposalSuperseder,
+        private readonly ImageAttachmentValidator $imageAttachmentValidator
     ) {
     }
 
@@ -131,6 +133,10 @@ class ChatManagement implements ChatManagementInterface
                     $messages[$index]['content'] = $this->privacyService->displayText($message['content']);
                 }
                 $messages[$index]['tool_calls'] = $this->storedToolCallsForDisplay($message['tool_calls'] ?? null);
+                if (array_key_exists('attachments', $message) && $message['attachments'] !== null) {
+                    $decoded = $this->imageAttachmentValidator->decodeStored($message['attachments']);
+                    $messages[$index]['attachments'] = $this->imageAttachmentValidator->summarize($decoded);
+                }
             }
             $conversation['messages'] = $messages;
 

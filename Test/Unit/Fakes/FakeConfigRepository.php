@@ -15,6 +15,7 @@ class FakeConfigRepository implements RepositoryInterface
     private int $maxToolIterations = 0;
     private int $customerNotificationInterval = 0;
     private bool $answerWidgets = false;
+    private bool $imageUploadsEnabled = false;
     private bool $voiceInput = false;
     private string $displayMode = RepositoryInterface::DISPLAY_MODE_BOTH;
     private int $maxResponseTokens = 0;
@@ -70,9 +71,16 @@ class FakeConfigRepository implements RepositoryInterface
         return $this->answerWidgets;
     }
 
+    public function withImageUploads(bool $enabled = true): self
+    {
+        $this->imageUploadsEnabled = $enabled;
+
+        return $this;
+    }
+
     public function isImageUploadsEnabled(): bool
     {
-        return true;
+        return $this->imageUploadsEnabled;
     }
 
     public function withDisplayMode(string $mode): self

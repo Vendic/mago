@@ -14,6 +14,7 @@ use Magento\Framework\Controller\ResultInterface;
 use Magento\Framework\Data\Form\FormKey;
 use Magento\Framework\Serialize\Serializer\Json;
 use MagoAssistant\Mago\Api\ChatServiceInterface;
+use MagoAssistant\Mago\Api\Config\RepositoryInterface as ConfigRepository;
 use MagoAssistant\Mago\Api\ConversationRepositoryInterface;
 use MagoAssistant\Mago\Model\Conversation\ConfirmRequest;
 use MagoAssistant\Mago\Service\Conversation\ConfirmationClaim;
@@ -45,7 +46,8 @@ class Confirm extends Action implements HttpPostActionInterface
         private readonly NavigationNoteInjector $navigationNoteInjector,
         private readonly ConfirmationClaim $confirmationClaim,
         private readonly EventStreamHeaders $eventStreamHeaders,
-        private readonly ImageAttachmentValidator $imageAttachmentValidator
+        private readonly ImageAttachmentValidator $imageAttachmentValidator,
+        private readonly ConfigRepository $configRepository
     ) {
         parent::__construct($context);
     }
@@ -192,7 +194,11 @@ class Confirm extends Action implements HttpPostActionInterface
                     if (!empty($msg['tool_call_id'])) {
                         $entry['tool_call_id'] = $msg['tool_call_id'];
                     }
-                    if ($role === 'user' && !empty($msg['attachments'])) {
+                    if (
+                        $role === 'user'
+                        && !empty($msg['attachments'])
+                        && $this->configRepository->isImageUploadsEnabled()
+                    ) {
                         $decodedAttachments = $this->imageAttachmentValidator->decodeStored($msg['attachments']);
                         if ($decodedAttachments !== []) {
                             $entry['attachments'] = $decodedAttachments;
