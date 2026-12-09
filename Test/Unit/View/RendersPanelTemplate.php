@@ -52,6 +52,9 @@ trait RendersPanelTemplate
                     'jsConfig' => '{"streamUrl":"https://admin.test/mago/chat/stream","i18n":{}}',
                     'skills' => '[]',
                     'commands' => '[]',
+                    'welcomeTitle' => null,
+                    'welcomeText' => null,
+                    'welcomeExtra' => '',
                 ], $overrides);
             }
 
@@ -69,6 +72,7 @@ trait RendersPanelTemplate
                     ),
                     'mago.bootstrap' => ($this->renderBootstrap)($this),
                     'mago.conversation' => ($this->renderConversation)($this),
+                    'mago.welcome.extra' => $this->values['welcomeExtra'],
                     default => '',
                 };
             }
@@ -91,6 +95,16 @@ trait RendersPanelTemplate
             public function getAdminFirstName(): string
             {
                 return 'Ada';
+            }
+
+            public function getWelcomeTitle(): ?string
+            {
+                return $this->values['welcomeTitle'];
+            }
+
+            public function getWelcomeText(): ?string
+            {
+                return $this->values['welcomeText'];
             }
 
             public function canUseAssistant(): bool

@@ -30,11 +30,12 @@ $starterIcons = [
                 </svg>
             </div>
             <h2 class="mago-welcome-title">
-                <?= $escaper->escapeHtml($adminName !== '' ? __('Hi %1, what needs doing?', $adminName) : __('What needs doing?')) ?>
+                <?= $escaper->escapeHtml($block->getWelcomeTitle() ?? ($adminName !== '' ? __('Hi %1, what needs doing?', $adminName) : __('What needs doing?'))) ?>
             </h2>
             <p class="mago-welcome-text">
-                <?= $escaper->escapeHtml(__('Ask about your catalog, orders or settings. I read anything, and I ask before I change something.')) ?>
+                <?= $escaper->escapeHtml($block->getWelcomeText() ?? __('Ask about your catalog, orders or settings. I read anything, and I ask before I change something.')) ?>
             </p>
+            <?= /* @noEscape */ $block->getChildHtml('mago.welcome.extra') ?>
             <?php if ($exampleQuestions): ?>
                 <div class="mago-welcome-label" id="mago-starters-label"><?= $escaper->escapeHtml(__('Try one')) ?></div>
                 <div class="mago-starters" role="group" aria-labelledby="mago-starters-label">
