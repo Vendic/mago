@@ -4,9 +4,10 @@ define([
     'MagoAssistant_Mago/js/chat/session-log',
     'MagoAssistant_Mago/js/chat/confirm-text',
     'MagoAssistant_Mago/js/chat/voice-input',
+    'MagoAssistant_Mago/js/chat/image-attachments',
     'MagoAssistant_Mago/js/markdown',
     'MagoAssistant_Mago/js/vault-tokens'
-], function (text, createTranslator, createSessionLog, createConfirmText, createVoiceInput, markdownRenderer, vaultTokens) {
+], function (text, createTranslator, createSessionLog, createConfirmText, createVoiceInput, createImageAttachments, markdownRenderer, vaultTokens) {
     'use strict';
 
     /**
@@ -596,10 +597,16 @@ define([
         privacyHint.hidden = !hit;
     }
 
+    function syncSendButton() {
+        var hasText = !!input.value.trim();
+        var hasImages = !!(imageAttachments && imageAttachments.hasAny());
+        sendBtn.classList.toggle('is-idle', !hasText && !hasImages);
+    }
+
     listen(input, 'input', function() {
         autoGrow();
         var v = input.value;
-        sendBtn.classList.toggle('is-idle', !v.trim());
+        syncSendButton();
         updatePrivacyHint(v);
         if (isStartOfMessageSlash(v)) {
             inlineSlashStart = NO_INLINE_SLASH;
@@ -782,6 +789,17 @@ define([
         onError: function (sentence) { addTextMsg('assistant', sentence); }
     }) : null;
 
+    var imageAttachments = createImageAttachments({
+        button: qs('#mago-attach'),
+        fileInput: qs('#mago-image-input'),
+        previewEl: qs('#mago-attachments-preview'),
+        dropTargets: [chat],
+        input: input,
+        t: t,
+        onChange: syncSendButton,
+        onError: function (sentence) { addTextMsg('assistant', sentence); }
+    });
+
 
 
     function loadConversation(id, title) {
@@ -857,12 +875,12 @@ define([
                     } else {
                         restoreWriteResult(confirmEl, tools);
                     }
-                } else if ((m.role === 'user' || m.role === 'assistant') && (m.content || '').trim()) {
+                } else if ((m.role === 'user' || m.role === 'assistant') && ((m.content || '').trim() || (m.role === 'user' && m.attachments && m.attachments.length))) {
                     addDateSep(m.created_at);
                     // No timestamp: a live bubble never carries one, and a reloaded conversation
                     // that grows them is not the same conversation the admin was just looking at.
                     var msgEl = m.role === 'user'
-                        ? addTextMsg('user', vaultTokens.replaceTokens(m.content, tokens))
+                        ? addTextMsg('user', vaultTokens.replaceTokens(m.content || '', tokens), m.attachments || [])
                         : addMsg('assistant', renderMd(m.content, tokens));
                     if (m.role === 'assistant') {
                         attachFeedback(msgEl, m.entity_id, m.rating || null);
@@ -923,13 +941,72 @@ define([
     }
 
 
+    function approxAttachmentBytes(att) {
+        if (att && typeof att.size_bytes === 'number' && att.size_bytes > 0) {
+            return att.size_bytes;
+        }
+        var url = att && typeof att.data_url === 'string' ? att.data_url : '';
+        var idx = url.indexOf(',');
+        if (idx === -1) return 0;
+        return Math.floor(((url.length - idx - 1) * 3) / 4);
+    }
+
+    function formatAttachmentSize(bytes) {
+        if (!bytes || bytes < 1024) return (bytes || 0) + ' B';
+        if (bytes < 1024 * 1024) return Math.round(bytes / 1024) + ' KB';
+        return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+    }
+
     // Anything that is not the model's answer (what the admin typed, the panel's own notices) is
     // shown exactly as written: a text node, never markdown or HTML.
-    function addTextMsg(role, text) {
+    function addTextMsg(role, text, attachments) {
         const msgEl = addMsg(role, '');
-        const paragraph = document.createElement('p');
-        paragraph.textContent = text;
-        msgEl.querySelector('.mago-message-content').appendChild(paragraph);
+        const contentEl = msgEl.querySelector('.mago-message-content');
+        const validAttachments = (attachments || []).filter(function (att) {
+            return att && typeof att.data_url === 'string' && att.data_url.indexOf('data:image/') === 0;
+        });
+        if (validAttachments.length) {
+            const details = document.createElement('details');
+            details.className = 'mago-msg-attachments-toggle';
+
+            const summary = document.createElement('summary');
+            summary.className = 'mago-msg-attachments-summary';
+
+            const totalBytes = validAttachments.reduce(function (sum, att) {
+                return sum + approxAttachmentBytes(att);
+            }, 0);
+            const firstMime = validAttachments[0].mime_type || 'image/png';
+            const label = validAttachments.length === 1
+                ? t('1 image attached (%1, %2)', formatAttachmentSize(totalBytes), firstMime)
+                : t('%1 images attached (%2)', validAttachments.length, formatAttachmentSize(totalBytes));
+
+            summary.innerHTML = '<svg class="mago-msg-attachments-chevron" xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 6 15 12 9 18"/></svg>'
+                + '<svg class="mago-msg-attachments-clip" xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>';
+            const labelSpan = document.createElement('span');
+            labelSpan.className = 'mago-msg-attachments-label';
+            labelSpan.textContent = label;
+            summary.appendChild(labelSpan);
+
+            const gallery = document.createElement('div');
+            gallery.className = 'mago-msg-attachments';
+            validAttachments.forEach(function (att) {
+                const img = document.createElement('img');
+                img.className = 'mago-msg-attachment-img';
+                img.src = att.data_url;
+                img.alt = att.name || 'Attached image';
+                img.title = att.name || '';
+                gallery.appendChild(img);
+            });
+
+            details.appendChild(summary);
+            details.appendChild(gallery);
+            contentEl.appendChild(details);
+        }
+        if (text) {
+            const paragraph = document.createElement('p');
+            paragraph.textContent = text;
+            contentEl.appendChild(paragraph);
+        }
         return msgEl;
     }
 
@@ -1708,8 +1785,10 @@ define([
 
     function send() {
         var text = input.value.trim();
-        if (!text || busy) return;
+        var attachments = imageAttachments ? imageAttachments.getAll() : [];
+        if ((!text && !attachments.length) || busy) return;
         if (voiceInput) voiceInput.cancel();
+        if (imageAttachments) imageAttachments.clear();
         hideSlashMenu();
         input.value = '';
         sendBtn.classList.add('is-idle');
@@ -1717,7 +1796,7 @@ define([
         updatePrivacyHint('');
         setBusy(true);
         supersedeOpenCards();
-        addTextMsg('user', text);
+        addTextMsg('user', text, attachments);
 
         var msg = null;
         var content = null;
@@ -1729,10 +1808,20 @@ define([
         host.whenSettled(postMessage);
 
         function postMessage(settled) {
+        var payload = {
+            message: text,
+            conversation_id: conversationId,
+            form_key: formKey,
+            page_context: buildPageContext(settled),
+            context: requestContext()
+        };
+        if (attachments.length) {
+            payload.attachments = attachments;
+        }
         fetch(config.streamUrl, {
             method: 'POST',
             headers: {'Content-Type':'application/json','X-Requested-With':'XMLHttpRequest'},
-            body: JSON.stringify({message:text, conversation_id:conversationId, form_key:formKey, page_context:buildPageContext(settled), context:requestContext()}),
+            body: JSON.stringify(payload),
             credentials: 'same-origin'
         }).then(function(r) {
             if (!r.ok) {
@@ -2323,6 +2412,7 @@ define([
             if (destroyed) return;
             destroyed = true;
             lifetime.abort();
+            if (imageAttachments) imageAttachments.destroy();
             if (followObserver) followObserver.disconnect();
             input.onkeydown = null;
             sendBtn.onclick = null;

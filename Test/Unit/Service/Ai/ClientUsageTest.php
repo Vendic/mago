@@ -62,7 +62,12 @@ final class ClientUsageTest extends TestCase
         $config = $this->createMock(ConfigRepository::class);
         $config->method('getMaxTokens')->willReturn(1000);
 
-        $client = new Client($this->createMock(AiClientFactoryInterface::class), $config, $requestFactory);
+        $client = new Client(
+            $this->createMock(AiClientFactoryInterface::class),
+            $config,
+            $requestFactory,
+            $this->createStub(\MagoAssistant\Mago\Service\Ai\MultimodalPlatformInvoker::class)
+        );
 
         return $client->chat($aiClient, [['role' => 'user', 'content' => 'Hi']], []);
     }

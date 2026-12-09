@@ -126,7 +126,8 @@ final class LoadTest extends TestCase
             new PrivacyService(new PrivacyFilter($vault, new PiiHeuristic()), $vault, new PiiHeuristic()),
             (new \ReflectionClass(FlagRepository::class))->newInstanceWithoutConstructor(),
             new ErrorReporter(new ErrorLogger(new FakeLogger(), new Json()), new PiiHeuristic()),
-            new Json()
+            new Json(),
+            new \MagoAssistant\Mago\Service\Media\ImageAttachmentValidator(new Json())
         );
 
         $controller->execute();

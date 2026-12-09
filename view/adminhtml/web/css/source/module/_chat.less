@@ -856,7 +856,7 @@ html:has(body.mago-active) {
     text-align: right;
 }
 
-// Input area — bordered field with a square send button
+// Input area — bordered field with attach, mic and square send buttons
 .mago-input-wrapper {
     display: flex;
     align-items: flex-end;
@@ -865,6 +865,184 @@ html:has(body.mago-active) {
     gap: @mago-size__8;
     flex-shrink: 0;
     position: relative;
+}
+
+#mago-chat.is-drag-over {
+    outline: 2px dashed var(--mago-accent, #E05300);
+    outline-offset: -4px;
+
+    .mago-messages,
+    .mago-attachments-preview,
+    .mago-input-wrapper {
+        background: var(--mago-accent-soft, #FFF2EA);
+    }
+}
+
+.mago-attach-btn {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background: var(--mago-surface, #F7F5F3);
+    color: var(--mago-ink-muted, #9A918B);
+    border: 1px solid var(--mago-hairline, #E9E5E1);
+    padding: 0;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: background 0.15s, color 0.15s, border-color 0.15s;
+
+    &:hover {
+        background: var(--mago-panel, #FFFFFF);
+        color: var(--mago-ink, #1A1816);
+        border-color: var(--mago-control-border, #D5CFC9);
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--mago-accent, #E05300);
+        outline-offset: 2px;
+    }
+}
+
+.mago-attachments-preview {
+    display: flex;
+    flex-wrap: wrap;
+    gap: @mago-size__8;
+    padding: @mago-size__8 @mago-size__20 0;
+    background: var(--mago-panel, #FFFFFF);
+    flex-shrink: 0;
+
+    &[hidden] {
+        display: none;
+    }
+}
+
+.mago-attachment-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: @mago-size__8;
+    max-width: 240px;
+    padding: 4px 8px 4px 4px;
+    border-radius: 10px;
+    border: 1px solid var(--mago-hairline, #E9E5E1);
+    background: var(--mago-surface, #F7F5F3);
+    flex-shrink: 0;
+}
+
+.mago-attachment-thumb {
+    width: 34px;
+    height: 34px;
+    border-radius: 6px;
+    object-fit: cover;
+    display: block;
+    flex-shrink: 0;
+    background: #FFFFFF;
+}
+
+.mago-attachment-meta {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.25;
+}
+
+.mago-attachment-name {
+    font-size: @font-size__xs;
+    font-weight: 500;
+    color: var(--mago-ink, #1A1816);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.mago-attachment-size {
+    font-size: @font-size__tiny;
+    color: var(--mago-ink-muted, #736B65);
+}
+
+.mago-attachment-remove {
+    width: 20px;
+    height: 20px;
+    border-radius: 999px;
+    border: 0;
+    background: transparent;
+    color: var(--mago-ink-muted, #736B65);
+    font-size: 16px;
+    line-height: 1;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    flex-shrink: 0;
+    transition: background 0.15s, color 0.15s;
+
+    &:hover {
+        background: rgba(217, 45, 32, 0.12);
+        color: #D92D20;
+    }
+}
+
+// Agy-style collapsible attachment disclosure inside user message bubbles
+.mago-msg-attachments-toggle {
+    margin: 0;
+
+    & + p {
+        margin-top: @mago-size__6;
+    }
+
+    &[open] .mago-msg-attachments-chevron {
+        transform: rotate(90deg);
+    }
+}
+
+.mago-msg-attachments-summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: @font-size__xs;
+    color: var(--mago-ink-soft, #57514C);
+    cursor: pointer;
+    user-select: none;
+    list-style: none;
+    padding: 2px 0;
+
+    &::-webkit-details-marker {
+        display: none;
+    }
+
+    &:hover {
+        color: var(--mago-ink, #1A1816);
+    }
+}
+
+.mago-msg-attachments-chevron {
+    transition: transform 0.15s ease;
+    flex-shrink: 0;
+    opacity: 0.75;
+}
+
+.mago-msg-attachments-clip {
+    flex-shrink: 0;
+    opacity: 0.8;
+}
+
+.mago-msg-attachments {
+    display: flex;
+    flex-wrap: wrap;
+    gap: @mago-size__6;
+    margin-top: @mago-size__8;
+}
+
+.mago-msg-attachment-img {
+    max-width: 100%;
+    max-height: 220px;
+    border-radius: 8px;
+    border: 1px solid var(--mago-hairline, #E9E5E1);
+    display: block;
+    object-fit: contain;
+    background: #FFFFFF;
 }
 
 .mago-privacy-hint {

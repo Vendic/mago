@@ -120,7 +120,8 @@ class Repository implements ConversationRepositoryInterface
         string $content,
         ?array $toolCalls = null,
         bool $pendingConfirmation = false,
-        ?string $toolCallId = null
+        ?string $toolCallId = null,
+        ?array $attachments = null
     ): int {
         $connection = $this->resourceConnection->getConnection();
         $table = $this->resourceConnection->getTableName('mago_message');
@@ -138,6 +139,10 @@ class Repository implements ConversationRepositoryInterface
 
         if ($toolCallId !== null) {
             $data['tool_call_id'] = $toolCallId;
+        }
+
+        if ($attachments !== null && $attachments !== []) {
+            $data['attachments'] = $this->json->serialize($attachments);
         }
 
         $connection->insert($table, $data);

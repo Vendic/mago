@@ -72,6 +72,8 @@ interface ConversationRepositoryInterface
      * @param string $content
      * @param array|null $toolCalls
      * @param bool $pendingConfirmation
+     * @param string|null $toolCallId
+     * @param array|null $attachments
      * @return int Message ID
      */
     public function addMessage(
@@ -80,7 +82,8 @@ interface ConversationRepositoryInterface
         string $content,
         ?array $toolCalls = null,
         bool $pendingConfirmation = false,
-        ?string $toolCallId = null
+        ?string $toolCallId = null,
+        ?array $attachments = null
     ): int;
 
     /**

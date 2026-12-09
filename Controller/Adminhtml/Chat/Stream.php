@@ -28,6 +28,7 @@ use MagoAssistant\Mago\Service\Error\ErrorReporter;
 use MagoAssistant\Mago\Service\Form\PageContextHolder;
 use MagoAssistant\Mago\Service\Form\PageContextNormalizer;
 use MagoAssistant\Mago\Service\Http\EventStreamHeaders;
+use MagoAssistant\Mago\Service\Media\ImageAttachmentValidator;
 use MagoAssistant\Mago\Service\Privacy\PrivacyService;
 
 class Stream extends Action implements HttpPostActionInterface
@@ -58,7 +59,8 @@ class Stream extends Action implements HttpPostActionInterface
         private readonly EventStreamHeaders $eventStreamHeaders,
         private readonly ConversationPolicyInterface $conversationPolicy,
         private readonly ProposalSuperseder $proposalSuperseder,
-        private readonly PromptRequestContext $promptRequestContext
+        private readonly PromptRequestContext $promptRequestContext,
+        private readonly ImageAttachmentValidator $imageAttachmentValidator
     ) {
         parent::__construct($context);
     }
@@ -95,11 +97,12 @@ class Stream extends Action implements HttpPostActionInterface
                 ]);
             }
 
-            $message = $postData['message'] ?? '';
+            $message = is_string($postData['message'] ?? null) ? trim($postData['message']) : '';
+            $attachments = $this->imageAttachmentValidator->validate($postData['attachments'] ?? null);
             $conversationId = !empty($postData['conversation_id']) ? (int)$postData['conversation_id'] : null;
 
-            if (!$message) {
-                $this->sendSse('error', ['error' => 'Message is required']);
+            if ($message === '' && $attachments === []) {
+                $this->sendSse('error', ['error' => 'Message or image attachment is required']);
                 $this->sendSse('done', []);
                 return $this->finishResponse();
             }
@@ -143,16 +146,27 @@ class Stream extends Action implements HttpPostActionInterface
             // tokens persist and later turns and the history view resolve them; the title is derived
             // from the scrubbed text for the same reason.
             $this->privacyService->beginConversation($conversationId);
-            $message = $this->privacyService->scrubText($message);
+            $message = $message !== '' ? $this->privacyService->scrubText($message) : '';
             if ($isNewConversation) {
-                $this->conversationRepository->updateTitle($conversationId, $this->privacyService->safeTitle($message));
+                $titleSource = $message !== ''
+                    ? $message
+                    : ('Image: ' . ($attachments[0]['name'] ?? 'attachment'));
+                $this->conversationRepository->updateTitle($conversationId, $this->privacyService->safeTitle($titleSource));
             }
             // A new message moves past every open proposal: retired here, before it is stored, so
             // an older card can never run what a newer turn proposed (#332)
             if (!$isNewConversation) {
                 $this->proposalSuperseder->supersedePendingProposals($conversationId, $adminUserId);
             }
-            $messageId = $this->conversationRepository->addMessage($conversationId, 'user', $message);
+            $messageId = $this->conversationRepository->addMessage(
+                $conversationId,
+                'user',
+                $message,
+                null,
+                false,
+                null,
+                $attachments !== [] ? $attachments : null
+            );
             if ($pageContext !== null) {
                 $this->pageLocationRecorder->record($messageId, $pageContext->toLocation());
             }
@@ -213,6 +227,12 @@ class Stream extends Action implements HttpPostActionInterface
                     $entry = ['role' => $role, 'content' => $content];
                     if (!empty($msg['tool_call_id'])) {
                         $entry['tool_call_id'] = $msg['tool_call_id'];
+                    }
+                    if ($role === 'user' && !empty($msg['attachments'])) {
+                        $decodedAttachments = $this->imageAttachmentValidator->decodeStored($msg['attachments']);
+                        if ($decodedAttachments !== []) {
+                            $entry['attachments'] = $decodedAttachments;
+                        }
                     }
                 }
 
@@ -415,6 +435,10 @@ class Stream extends Action implements HttpPostActionInterface
     private function redactedPostData(array $postData): array
     {
         unset($postData['form_key']);
+
+        if (isset($postData['attachments'])) {
+            $postData['attachments'] = $this->imageAttachmentValidator->summarize($postData['attachments']);
+        }
 
         if (!isset($postData['page_context'])) {
             return $postData;

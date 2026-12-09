@@ -790,6 +790,7 @@ class ChatService implements ChatServiceInterface
         }
 
         try {
+            $logMessages = $messages === null ? null : $this->stripAttachmentPayloads($messages);
             $this->usageLogger->log(
                 $adminUserId ?? 0,
                 $conversationId,
@@ -798,7 +799,7 @@ class ChatService implements ChatServiceInterface
                 $inputTokens,
                 $outputTokens,
                 array_column($response['tool_calls'] ?? [], 'name'),
-                $messages,
+                $logMessages,
                 [
                     'content' => $response['content'] ?? '',
                     'tool_calls' => $response['tool_calls'] ?? [],
@@ -809,6 +810,30 @@ class ChatService implements ChatServiceInterface
         } catch (\Throwable $e) {
             $this->errorReporter->log('UsageLogger', $e);
         }
+    }
+
+    /**
+     * Strip base64 image data URLs before writing debug request payloads to usage logs.
+     *
+     * @param array<int, array<string, mixed>> $messages
+     * @return array<int, array<string, mixed>>
+     */
+    private function stripAttachmentPayloads(array $messages): array
+    {
+        foreach ($messages as $idx => $message) {
+            if (empty($message['attachments']) || !is_array($message['attachments'])) {
+                continue;
+            }
+            $messages[$idx]['attachments'] = array_map(
+                static fn (mixed $att): array => [
+                    'name' => is_array($att) ? (string)($att['name'] ?? 'image') : 'image',
+                    'mime_type' => is_array($att) ? (string)($att['mime_type'] ?? 'unknown') : 'unknown',
+                ],
+                $message['attachments']
+            );
+        }
+
+        return $messages;
     }
 
     private function nullableInt(mixed $value): ?int

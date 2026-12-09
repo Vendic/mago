@@ -35,7 +35,10 @@ class EgressTripwire
         }
 
         foreach ($messages as $index => $message) {
-            $found = $this->heuristic->detect((string)json_encode($message));
+            // Exclude base64 image payloads from text PII heuristics
+            $textOnlyMessage = $message;
+            unset($textOnlyMessage['attachments']);
+            $found = $this->heuristic->detect((string)json_encode($textOnlyMessage));
             if ($found === []) {
                 continue;
             }

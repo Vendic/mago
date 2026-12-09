@@ -74,6 +74,11 @@ final class ClientResolveTest extends TestCase
 
     private function client(AiClientFactoryInterface $factory): Client
     {
-        return new Client($factory, new FakeConfigRepository(), $this->createStub(RequestFactory::class));
+        return new Client(
+            $factory,
+            new FakeConfigRepository(),
+            $this->createStub(RequestFactory::class),
+            $this->createStub(\MagoAssistant\Mago\Service\Ai\MultimodalPlatformInvoker::class)
+        );
     }
 }

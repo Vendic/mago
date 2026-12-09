@@ -111,7 +111,8 @@ final class StreamResolveConversationTest extends TestCase
             $this->createStub(EventStreamHeaders::class),
             new CompositePolicy($policies),
             new ProposalSuperseder($this->repository, new Json()),
-            new PromptRequestContext()
+            new PromptRequestContext(),
+            new \MagoAssistant\Mago\Service\Media\ImageAttachmentValidator(new Json())
         );
 
         return (new \ReflectionMethod($stream, 'resolveConversation'))->invoke($stream, $conversationId, self::ADMIN_USER_ID);

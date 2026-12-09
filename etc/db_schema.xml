@@ -24,6 +24,7 @@
         <column xsi:type="int" name="conversation_id" unsigned="true" nullable="false" comment="Conversation ID"/>
         <column xsi:type="varchar" name="role" nullable="false" length="20" comment="Role: user, assistant, system, tool"/>
         <column xsi:type="mediumtext" name="content" nullable="true" comment="Message Content"/>
+        <column xsi:type="longtext" name="attachments" nullable="true" comment="Image Attachments JSON"/>
         <column xsi:type="mediumtext" name="tool_calls" nullable="true" comment="Tool Calls JSON"/>
         <column xsi:type="varchar" name="tool_call_id" nullable="true" length="100" comment="Tool Call ID for tool role messages"/>
         <column xsi:type="text" name="page_context" nullable="true" comment="Admin page the message was sent from, JSON"/>

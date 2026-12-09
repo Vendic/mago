@@ -21,6 +21,7 @@
             "conversation_id": true,
             "role": true,
             "content": true,
+            "attachments": true,
             "tool_calls": true,
             "tool_call_id": true,
             "pending_confirmation": true,

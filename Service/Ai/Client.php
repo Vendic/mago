@@ -34,12 +34,14 @@ class Client
      * @param AiClientFactoryInterface $clientFactory
      * @param ConfigRepository $configRepository
      * @param RequestFactory $requestFactory
+     * @param MultimodalPlatformInvoker $multimodalInvoker
      * @param EgressTripwire|null $tripwire
      */
     public function __construct(
         private readonly AiClientFactoryInterface $clientFactory,
         private readonly ConfigRepository $configRepository,
         private readonly RequestFactory $requestFactory,
+        private readonly MultimodalPlatformInvoker $multimodalInvoker,
         private readonly ?EgressTripwire $tripwire = null
     ) {
     }
@@ -79,6 +81,10 @@ class Client
     public function chat(AiClientInterface $client, array $messages, array $tools): array
     {
         $this->tripwire?->inspect($messages);
+        if ($this->hasAttachments($messages)) {
+            return $this->multimodalInvoker->chat($client, $messages, $tools, $this->buildOptions());
+        }
+
         $request = $this->requestFactory->create($messages, $tools);
 
         return $this->toArray($client->chat($request, $this->buildOptions()));
@@ -99,6 +105,10 @@ class Client
     public function stream(AiClientInterface $client, array $messages, array $tools, callable $onChunk): array
     {
         $this->tripwire?->inspect($messages);
+        if ($this->hasAttachments($messages)) {
+            return $this->multimodalInvoker->stream($client, $messages, $tools, $this->buildOptions(), $onChunk);
+        }
+
         $request = $this->requestFactory->create($messages, $tools);
         $stream = $client->streamChat($request, $this->buildOptions());
 
@@ -119,6 +129,20 @@ class Client
         }
 
         return $this->toArray($stream->getReturn());
+    }
+
+    /**
+     * @param array<int,array<string,mixed>> $messages
+     */
+    private function hasAttachments(array $messages): bool
+    {
+        foreach ($messages as $message) {
+            if (!empty($message['attachments']) && is_array($message['attachments'])) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

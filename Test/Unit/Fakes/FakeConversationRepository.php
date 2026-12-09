@@ -97,7 +97,8 @@ final class FakeConversationRepository implements ConversationRepositoryInterfac
         string $content,
         ?array $toolCalls = null,
         bool $pendingConfirmation = false,
-        ?string $toolCallId = null
+        ?string $toolCallId = null,
+        ?array $attachments = null
     ): int {
         $messageId = count($this->messages) + 1;
         $this->messages[$messageId] = [
@@ -105,6 +106,7 @@ final class FakeConversationRepository implements ConversationRepositoryInterfac
             'conversation_id' => $conversationId,
             'role' => $role,
             'content' => $content,
+            'attachments' => $attachments === null ? null : (string)json_encode($attachments),
             'tool_calls' => $toolCalls === null ? null : (string)json_encode($toolCalls),
             'tool_call_id' => $toolCallId,
             'pending_confirmation' => $pendingConfirmation ? 1 : 0,
