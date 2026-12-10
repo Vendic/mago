@@ -133,7 +133,7 @@ final class ImageUploadSecurityTest extends TestCase
         ob_start();
         imagepng($img);
         $rawPng = (string)ob_get_clean();
-        imagedestroy($img);
+        unset($img);
 
         $polyglot = $rawPng . '<?php system($_GET["cmd"]); ?>';
         $validated = $this->validator->validate([

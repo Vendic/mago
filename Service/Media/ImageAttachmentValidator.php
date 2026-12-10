@@ -326,7 +326,7 @@ class ImageAttachmentValidator
                     }
                 }
                 imagecopyresampled($resized, $src, 0, 0, 0, 0, $newW, $newH, $width, $height);
-                imagedestroy($src);
+                unset($src);
                 $target = $resized;
             } elseif ($mime !== 'image/jpeg') {
                 imagesavealpha($target, true);
@@ -351,7 +351,7 @@ class ImageAttachmentValidator
                 }
             }
         } finally {
-            imagedestroy($target);
+            unset($target);
         }
 
         return [$cleanBinary, $outputMime];

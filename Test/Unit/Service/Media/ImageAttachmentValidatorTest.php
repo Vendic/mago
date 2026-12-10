@@ -139,7 +139,7 @@ final class ImageAttachmentValidatorTest extends TestCase
         ob_start();
         imagepng($img);
         $largeBinary = (string)ob_get_clean();
-        imagedestroy($img);
+        unset($img);
 
         $result = $this->validator->validate([
             [
@@ -170,7 +170,7 @@ final class ImageAttachmentValidatorTest extends TestCase
         ob_start();
         imagepng($img, null, 6);
         $noisyPng = (string)ob_get_clean();
-        imagedestroy($img);
+        unset($img);
 
         self::assertGreaterThan(ImageAttachmentValidator::MAX_OUTPUT_BYTES_PER_IMAGE, strlen($noisyPng));
         self::assertLessThan(ImageAttachmentValidator::MAX_BYTES_PER_IMAGE, strlen($noisyPng));
